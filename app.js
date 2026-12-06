@@ -8,6 +8,8 @@
   const RETAINER_FEE = 19999;
   const PHONE_WA = '918200095497';
   const EMAIL_TO = 'fdimond423@gmail.com';
+  const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${EMAIL_TO}`;
+  let readActiveQuote = () => null;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const smoothstep = (e0, e1, x) => {
@@ -580,6 +582,8 @@
   function initQuotationArchitect() {
     const clientInput = document.getElementById('q-client');
     const cityInput = document.getElementById('q-city');
+    const phoneInput = document.getElementById('q-phone');
+    const emailInput = document.getElementById('q-email');
     const propPills = [...document.querySelectorAll('#q-property-pills .choice-pill')];
     const chanPills = [...document.querySelectorAll('#q-channel-pills .choice-pill')];
     const budgetNum = document.getElementById('q-budget-num');
@@ -600,7 +604,8 @@
     const outBenchmark = document.getElementById('out-benchmark');
 
     const btnWa = document.getElementById('btn-wa-quote');
-    const btnEmail = document.getElementById('btn-email-quote');
+    const btnDirectQuote = document.getElementById('btn-direct-quote');
+    const quoteStatusEl = document.getElementById('quote-send-status');
     const btnPrint = document.getElementById('btn-print-quote');
     const btnCopy = document.getElementById('btn-copy-quote');
     const copyLabel = document.getElementById('copy-btn-label');
@@ -610,6 +615,8 @@
     const state = {
       client: '',
       city: '',
+      phone: '',
+      email: '',
       property: 'Residential Apartments',
       channel: 'Meta + Google Ads',
       adBudget: 50000,
@@ -722,14 +729,56 @@
 
       const summary = buildSummaryText();
       if (btnWa) btnWa.href = `https://wa.me/${PHONE_WA}?text=${encodeURIComponent(summary)}`;
-      if (btnEmail) {
-        const subject = `Quotation Request (${state.refId}) - ${clientName} | Invincible Solution`;
-        btnEmail.href = `mailto:${EMAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
+    }
+
+    function mirrorToBrief(fieldId, val) {
+      const target = document.getElementById(fieldId);
+      if (target && (!target.dataset.touched || !target.value.trim())) {
+        target.value = val;
       }
     }
 
-    if (clientInput) clientInput.addEventListener('input', () => { state.client = clientInput.value; updateQuotation(); });
+    if (clientInput) {
+      clientInput.addEventListener('input', () => {
+        state.client = clientInput.value;
+        mirrorToBrief('b-firm', clientInput.value);
+        updateQuotation();
+      });
+    }
     if (cityInput) cityInput.addEventListener('input', () => { state.city = cityInput.value; updateQuotation(); });
+    if (phoneInput) {
+      phoneInput.addEventListener('input', () => {
+        state.phone = phoneInput.value;
+        mirrorToBrief('b-phone', phoneInput.value);
+      });
+    }
+    if (emailInput) {
+      emailInput.addEventListener('input', () => {
+        state.email = emailInput.value;
+        mirrorToBrief('b-email', emailInput.value);
+      });
+    }
+
+    readActiveQuote = () => {
+      const cleanBudget = Math.max(0, Math.round(Number(state.adBudget) || 0));
+      let splitSummary = `${state.channel} (100%)`;
+      if (state.channel === 'Meta + Google Ads') {
+        const metaAmt = Math.round(cleanBudget * (state.metaShare / 100));
+        const googleAmt = cleanBudget - metaAmt;
+        splitSummary = `Meta ${formatINR(metaAmt)} (${state.metaShare}%) / Google ${formatINR(googleAmt)} (${100 - state.metaShare}%)`;
+      }
+      return {
+        refId: state.refId,
+        client: state.client.trim(),
+        city: state.city.trim(),
+        property: state.property,
+        channel: state.channel,
+        adBudgetFormatted: formatINR(cleanBudget),
+        totalOutlayFormatted: formatINR(RETAINER_FEE + cleanBudget),
+        splitSummary,
+        summaryText: buildSummaryText(),
+      };
+    };
 
     function selectProperty(propName) {
       state.property = propName;
@@ -791,6 +840,56 @@
       });
     }
 
+    if (btnDirectQuote) {
+      btnDirectQuote.addEventListener('click', async () => {
+        const phone = (phoneInput?.value || document.getElementById('b-phone')?.value || '').trim();
+        const email = (emailInput?.value || document.getElementById('b-email')?.value || '').trim();
+        if (!phone) {
+          if (quoteStatusEl) {
+            quoteStatusEl.className = 'dossier-send-status is-error';
+            quoteStatusEl.textContent = `Please enter Phone / WhatsApp on the left panel to submit directly to ${EMAIL_TO}.`;
+          }
+          if (phoneInput) {
+            phoneInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => phoneInput.focus(), 220);
+          }
+          return;
+        }
+        const q = readActiveQuote();
+        const firmLabel = q.client || 'Real Estate Developer';
+        const spanEl = btnDirectQuote.querySelector('span');
+        const payload = {
+          _subject: `Quotation Request (${q.refId}): ${firmLabel} — ${phone}`,
+          _template: 'table',
+          _captcha: 'false',
+          _replyto: email || undefined,
+          'Submission Source': 'Interactive Quotation Builder',
+          'Quotation Ref': q.refId,
+          'Firm / Developer Name': firmLabel,
+          'Target City / Corridor': q.city || 'Not specified',
+          'Phone / WhatsApp': phone,
+          'Firm Email': email || 'Not provided',
+          'Property Inventory Type': q.property,
+          'Active Ad Platforms': q.channel,
+          'Agency Management Fee': `${formatINR(RETAINER_FEE)} / month (Qualified Leads + Creatives + Posts)`,
+          'Client Monthly Ad Budget': `${q.adBudgetFormatted} (${q.splitSummary})`,
+          'Total Monthly Outlay': q.totalOutlayFormatted,
+          'Submitted From': window.location.href,
+          'Submitted At': new Date().toLocaleString('en-IN'),
+        };
+        await submitToFoundersEmail({
+          payload,
+          statusEl: quoteStatusEl,
+          buttonEl: btnDirectQuote,
+          labelEl: spanEl,
+          idleLabel: 'Submit Quote to Founders',
+          successMsg: `Submitted! Quotation ${q.refId} and your contact details were sent to ${EMAIL_TO}.`,
+          fallbackSubject: `Quotation Request (${q.refId}) - ${firmLabel}`,
+          fallbackBody: `${q.summaryText}\nPhone / WhatsApp: ${phone}\nEmail: ${email || 'Not provided'}`,
+        });
+      });
+    }
+
     if (btnPrint) btnPrint.addEventListener('click', () => window.print());
     if (btnCopy) {
       btnCopy.addEventListener('click', async () => {
@@ -810,54 +909,188 @@
   }
 
   /* ------------------------------------------------------------------------
-     8. DIRECT PROJECT BRIEF DISPATCHER
+     8. SHARED DIRECT EMAIL SUBMISSION HELPER + FIRM INQUIRY DESK
      ------------------------------------------------------------------------ */
+  async function submitToFoundersEmail({
+    payload,
+    statusEl,
+    buttonEl,
+    labelEl,
+    idleLabel,
+    successMsg,
+    fallbackSubject,
+    fallbackBody,
+  }) {
+    const cleanPayload = Object.fromEntries(
+      Object.entries(payload).filter(([, v]) => v !== undefined && v !== '')
+    );
+
+    if (buttonEl) buttonEl.disabled = true;
+    if (labelEl) labelEl.textContent = 'Sending...';
+    if (statusEl) {
+      statusEl.className = statusEl.className.replace(/\bis-(ok|error)\b/g, '').trim();
+      statusEl.textContent = `Delivering submission directly to ${EMAIL_TO}...`;
+    }
+
+    try {
+      const res = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(cleanPayload),
+      });
+      const data = await res.json().catch(() => ({}));
+      const ok = res.ok && (data.success === true || data.success === 'true');
+
+      if (ok) {
+        if (statusEl) {
+          statusEl.classList.add('is-ok');
+          statusEl.textContent = successMsg;
+        }
+        return true;
+      }
+
+      const detail = typeof data.message === 'string' && data.message.trim()
+        ? data.message.trim()
+        : `Direct email relay returned status ${res.status}.`;
+      throw new Error(detail);
+    } catch (err) {
+      if (statusEl) {
+        statusEl.classList.add('is-error');
+        statusEl.textContent = '';
+        const msg = document.createTextNode(`${err.message || 'Network unavailable.'} `);
+        const mailLink = document.createElement('a');
+        mailLink.href = `mailto:${EMAIL_TO}?subject=${encodeURIComponent(fallbackSubject)}&body=${encodeURIComponent(fallbackBody)}`;
+        mailLink.textContent = `Open email draft to ${EMAIL_TO}`;
+        statusEl.appendChild(msg);
+        statusEl.appendChild(mailLink);
+      }
+      return false;
+    } finally {
+      if (buttonEl) buttonEl.disabled = false;
+      if (labelEl) labelEl.textContent = idleLabel;
+    }
+  }
+
   function initBriefForm() {
     const form = document.getElementById('brief-form');
-    const emailBtn = document.getElementById('brief-email-btn');
+    const firmEl = document.getElementById('b-firm');
+    const nameEl = document.getElementById('b-name');
+    const phoneEl = document.getElementById('b-phone');
+    const emailEl = document.getElementById('b-email');
+    const notesEl = document.getElementById('b-notes');
+    const honeyEl = document.getElementById('b-honey');
+    const submitBtn = document.getElementById('brief-submit-btn');
+    const waBtn = document.getElementById('brief-wa-btn');
     const status = document.getElementById('brief-status');
     if (!form) return;
 
+    [firmEl, phoneEl, emailEl].forEach((inp) => {
+      if (!inp) return;
+      inp.addEventListener('input', () => { inp.dataset.touched = '1'; });
+    });
+
     function collectBrief() {
       return {
-        name: (document.getElementById('b-name')?.value || '').trim(),
-        phone: (document.getElementById('b-phone')?.value || '').trim(),
-        notes: (document.getElementById('b-notes')?.value || '').trim(),
+        firm: (firmEl?.value || '').trim(),
+        name: (nameEl?.value || '').trim(),
+        phone: (phoneEl?.value || '').trim(),
+        email: (emailEl?.value || '').trim(),
+        notes: (notesEl?.value || '').trim(),
+        honey: (honeyEl?.value || '').trim(),
       };
     }
 
-    function validate({ name, phone }) {
-      if (!name || !phone) {
-        if (status) status.textContent = 'Please enter both your name and WhatsApp/phone number.';
+    function validate({ firm, name, phone }) {
+      if (!firm || !name || !phone) {
+        if (status) {
+          status.className = 'brief-status is-error';
+          status.textContent = 'Please enter firm name, contact person, and WhatsApp/phone number.';
+        }
         return false;
       }
       return true;
     }
 
-    function formatBrief({ name, phone, notes }) {
-      return [
-        `New Real Estate Campaign Brief — Invincible Solution`,
-        `Name: ${name}`,
-        `Contact: ${phone}`,
-        `Project & Ad Budget Notes: ${notes || 'Requesting callback for ₹19,999 Meta + Google Ads package'}`,
-      ].join('\n');
+    function formatBriefText(data, quote) {
+      const lines = [
+        `New Real Estate Firm Submission — Invincible Solution`,
+        `Firm / Developer: ${data.firm}`,
+        `Contact Person: ${data.name}`,
+        `Phone / WhatsApp: ${data.phone}`,
+        `Email: ${data.email || 'Not provided'}`,
+        `Project & Ad Budget Notes: ${data.notes || 'Requesting callback for ₹19,999 Meta + Google Ads package'}`,
+      ];
+      if (quote) {
+        lines.push(
+          `--- Active Quotation Configuration (${quote.refId}) ---`,
+          `Inventory: ${quote.property}${quote.city ? ` (${quote.city})` : ''}`,
+          `Platforms: ${quote.channel}`,
+          `Monthly Ad Budget: ${quote.adBudgetFormatted} | Total Outlay: ${quote.totalOutlayFormatted}`
+        );
+      }
+      return lines.join('\n');
     }
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const data = collectBrief();
+      if (data.honey) return;
       if (!validate(data)) return;
-      window.open(`https://wa.me/${PHONE_WA}?text=${encodeURIComponent(formatBrief(data))}`, '_blank', 'noopener,noreferrer');
-      if (status) status.textContent = 'Opening WhatsApp with your prepared brief to +91 8200095497.';
+
+      const quote = typeof readActiveQuote === 'function' ? readActiveQuote() : null;
+      const formatted = formatBriefText(data, quote);
+      const labelEl = submitBtn?.querySelector('span');
+      const payload = {
+        _subject: `New Firm Inquiry: ${data.firm} (${data.name}) | Invincible Solution`,
+        _template: 'table',
+        _captcha: 'false',
+        _replyto: data.email || undefined,
+        'Submission Source': 'Contact Section — Direct Firm Form',
+        'Firm / Developer Name': data.firm,
+        'Contact Person': data.name,
+        'Phone / WhatsApp': data.phone,
+        'Firm Email': data.email || 'Not provided',
+        'Project Notes': data.notes || 'Requesting callback for ₹19,999 package',
+        'Selected Quote Ref': quote ? quote.refId : 'N/A',
+        'Property Inventory Type': quote ? quote.property : 'Not specified',
+        'Target City / Corridor': quote?.city || 'Not specified',
+        'Active Ad Platforms': quote ? quote.channel : 'Meta + Google Ads',
+        'Agency Management Fee': `${formatINR(RETAINER_FEE)} / month`,
+        'Monthly Ad Budget': quote ? `${quote.adBudgetFormatted} (${quote.splitSummary})` : 'Not configured',
+        'Total Monthly Outlay': quote ? quote.totalOutlayFormatted : formatINR(RETAINER_FEE),
+        'Submitted From': window.location.href,
+        'Submitted At': new Date().toLocaleString('en-IN'),
+      };
+
+      const sent = await submitToFoundersEmail({
+        payload,
+        statusEl: status,
+        buttonEl: submitBtn,
+        labelEl,
+        idleLabel: 'Submit Firm Details',
+        successMsg: `Submitted! Firm details from ${data.firm} were sent directly to ${EMAIL_TO}.`,
+        fallbackSubject: `Real Estate Lead Gen Brief — ${data.firm} (${data.name})`,
+        fallbackBody: formatted,
+      });
+      if (sent) {
+        form.reset();
+        [firmEl, phoneEl, emailEl].forEach((inp) => { if (inp) delete inp.dataset.touched; });
+      }
     });
 
-    if (emailBtn) {
-      emailBtn.addEventListener('click', () => {
+    if (waBtn) {
+      waBtn.addEventListener('click', () => {
         const data = collectBrief();
         if (!validate(data)) return;
-        const subject = `Real Estate Lead Gen Brief from ${data.name}`;
-        window.location.href = `mailto:${EMAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(formatBrief(data))}`;
-        if (status) status.textContent = `Opening your email client to send brief to ${EMAIL_TO}.`;
+        const quote = typeof readActiveQuote === 'function' ? readActiveQuote() : null;
+        window.open(`https://wa.me/${PHONE_WA}?text=${encodeURIComponent(formatBriefText(data, quote))}`, '_blank', 'noopener,noreferrer');
+        if (status) {
+          status.className = 'brief-status is-ok';
+          status.textContent = 'Opening WhatsApp with your firm brief to +91 8200095497.';
+        }
       });
     }
   }
