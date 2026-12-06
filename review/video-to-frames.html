@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invincible Solution — Veo 3 Video to WebP Frame Extractor</title>
+  <style>
+    :root {
+      --bg: #0B0C0E;
+      --panel: #13161B;
+      --ink: #F4F2ED;
+      --muted: #A6A9B2;
+      --accent: #FF6A00;
+      --line: rgba(244, 242, 237, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 32px 20px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px;
+    }
+    .tag {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: block;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    p { margin: 0 0 20px; color: var(--muted); line-height: 1.55; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .box {
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: rgba(11, 12, 14, 0.55);
+    }
+    .box label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    input[type="file"] { width: 100%; color: var(--ink); font-size: 13px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .controls label { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    select, input[type="number"] {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    button {
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent);
+      color: #0B0C0E;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="tag">ZERO-INSTALL FRAME CONVERTER // REVIEW TOOL</span>
+    <h1>Convert Veo 3 MP4 Clips to Scroll WebP Frames</h1>
+    <p>
+      Load your downloaded Veo 3 MP4 clips in order (Clip 1, optional Clip 2, optional Clip 3).
+      Select your project's <code>site/assets/frames/</code> folder when prompted in Chrome or Edge to export silent WebP frames directly.
+    </p>
+
+    <div class="grid">
+      <div class="box">
+        <label for="f1">Clip 1 (Required — Descent)</label>
+        <input id="f1" type="file" accept="video/mp4,video/webm,video/quicktime">
+      </div>
+      <div class="box">
+        <label for="f2">Clip 2 (Optional — Glass Threshold)</label>
+        <input id="f2" type="file" accept="video/mp4,video/webm,video/quicktime">
+      </div>
+      <div class="box">
+        <label for="f3">Clip 3 (Optional — Final Hold)</label>
+        <input id="f3" type="file" accept="video/mp4,video/webm,video/quicktime">
+      </div>
+    </div>
+
+    <div class="controls">
+      <label>FPS <input id="fps" type="number" value="24" min="12" max="30" style="width:72px"></label>
+      <label>Max Width
+        <select id="maxw">
+          <option value="1280">1280px (Fast Web)</option>
+          <option value="1440" selected>1440px (Sharp Desktop)</option>
+          <option value="1920">1920px (4K Master)</option>
+        </select>
+      </label>
+      <label>Quality <input id="qual" type="number" value="0.82" step="0.02" min="0.5" max="0.95" style="width:76px"></label>
+      <button id="run" type="button">Extract WebP Frames</button>
+    </div>
+
+    <div id="status" class="status">Waiting for Veo 3 clip(s)...</div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const runBtn = document.getElementById('run');
+    const log = (msg) => { statusEl.textContent = msg; };
+
+    // CRC32 lookup table for pure-JS store ZIP fallback (works even from file://)
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildStoreZip(entries) {
+      const enc = new TextEncoder();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+      for (const { name, data } of entries) {
+        const nameBytes = enc.encode(name);
+        const crc = crc32(data);
+        const lfh = new ArrayBuffer(30);
+        const lv = new DataView(lfh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        parts.push(lfh, nameBytes, data);
+
+        const cdh = new ArrayBuffer(46);
+        const cv = new DataView(cdh);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        central.push(cdh, nameBytes);
+
+        offset += 30 + nameBytes.length + data.length;
+      }
+      let cdSize = 0;
+      for (const c of central) cdSize += c.byteLength;
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, eocd], { type: 'application/zip' });
+    }
+
+    async function extractClip(file, fps, maxW, quality, dirHandle, zipEntries, startIndex) {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.src = url;
+      await new Promise((res, rej) => {
+        video.onloadedmetadata = res;
+        video.onerror = () => rej(new Error('Could not decode ' + file.name));
+      });
+
+      const scale = Math.min(1, maxW / video.videoWidth);
+      const w = Math.round(video.videoWidth * scale);
+      const h = Math.round(video.videoHeight * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const totalFrames = Math.max(1, Math.floor(video.duration * fps));
+      let written = 0;
+
+      for (let i = 0; i < totalFrames; i++) {
+        if (startIndex > 1 && i === 0) continue;
+        const t = Math.min(video.duration - 0.02, i / fps);
+        video.currentTime = t;
+        await new Promise((res) => { video.onseeked = res; });
+        ctx.drawImage(video, 0, 0, w, h);
+
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
+        const idx = startIndex + written;
+        const name = `frame_${String(idx).padStart(4, '0')}.webp`;
+        if (dirHandle) {
+          const fh = await dirHandle.getFileHandle(name, { create: true });
+          const writable = await fh.createWritable();
+          await writable.write(blob);
+          await writable.close();
+        } else {
+          zipEntries.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        written++;
+        if (written % 8 === 0 || i === totalFrames - 1) {
+          log(`Extracting ${file.name}: ${name} (${w}x${h})...`);
+        }
+      }
+
+      URL.revokeObjectURL(url);
+      return written;
+    }
+
+    runBtn.addEventListener('click', async () => {
+      const files = ['f1', 'f2', 'f3'].map(id => document.getElementById(id).files[0]).filter(Boolean);
+      if (!files.length) {
+        log('Select at least Clip 1 (.mp4) first.');
+        return;
+      }
+
+      let dirHandle = null;
+      const zipEntries = [];
+      if (window.showDirectoryPicker && window.isSecureContext) {
+        try {
+          dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        runBtn.disabled = true;
+        const fps = Number(document.getElementById('fps').value) || 24;
+        const maxW = Number(document.getElementById('maxw').value) || 1440;
+        const quality = Number(document.getElementById('qual').value) || 0.82;
+
+        let totalCount = 0;
+        for (const f of files) {
+          const added = await extractClip(f, fps, maxW, quality, dirHandle, zipEntries, totalCount + 1);
+          totalCount += added;
+        }
+
+        if (!dirHandle && zipEntries.length) {
+          log(`Packaging ${totalCount} WebP frames into invincible-frames.zip...`);
+          const zipBlob = buildStoreZip(zipEntries);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(zipBlob);
+          a.download = 'invincible-frames.zip';
+          a.click();
+        }
+
+        log(
+          `DONE: Generated ${totalCount} WebP frames (frame_0001.webp .. frame_${String(totalCount).padStart(4, '0')}.webp).\n` +
+          (dirHandle
+            ? `Saved directly into your selected folder.\n`
+            : `Downloaded invincible-frames.zip — extract its contents into site/assets/frames/.\n`) +
+          `Next step: open site/app.js and set IS_FRAME_SEQUENCE.enabled = true and count = ${totalCount}.`
+        );
+      } catch (err) {
+        log('Stopped: ' + err.message);
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

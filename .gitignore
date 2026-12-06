@@ -1,0 +1,23 @@
+# Local IDE / assistant directories (never publish)
+.abacusai/
+.agents/
+.aisha/
+.claude/
+.cursor/
+.kiro/
+.uix/
+.playwright-mcp/
+CLAUDE.md
+
+# Local agent hooks & instruction files in .github
+.github/hooks/
+.github/instructions/
+.github/copilot-instructions.md
+
+# Temporary review renders & dependencies
+review/*.png
+review/logo-original.jpg
+review/candidates/
+node_modules/
+.DS_Store
+Thumbs.db

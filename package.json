@@ -1,0 +1,12 @@
+{
+  "name": "invincible-solution-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Invincible Solution real estate lead generation scroll landing page",
+  "scripts": {
+    "dev": "node .10k/tools/preview.mjs site --port 3000",
+    "start": "node .10k/tools/preview.mjs site --port 3000",
+    "frames": "node .10k/tools/preview.mjs review --port 8093",
+    "deploy": "git subtree push --prefix site origin gh-pages"
+  }
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 144" fill="none" role="img" aria-label="Invincible Solution mark">
+  <style>
+    .is-ink { fill: var(--is-ink, #F4F2ED); }
+    .is-orange { fill: var(--is-orange, #FF6A00); }
+  </style>
+  <path class="is-orange" d="M29 36 C29 29 34 25 43 24 L59 22 C62 22 63 24 62 27 L58 41 C57 43 55 44 52 44 L31 48 C29.5 48 29 46.5 29 44 Z"/>
+  <path class="is-ink" d="M29 55 L57 49 L57 104 L29 114 Z"/>
+  <path class="is-ink" d="M29 122 L46 116 L57 116 L57 126 L29 126 Z"/>
+  <path class="is-ink" d="M124 52 C110 47 92 48 80 54 C69 60 66 72 72 82 C75 87 82 90 92 91 L82 97 C68 95 61 85 61 71 C61 50 82 37 111 39 C121 40 129 43 133 47 Z"/>
+  <path class="is-ink" d="M97 82 L117 82 C131 82 140 90 140 103 C140 118 126 126 104 126 L56 126 L75 111 L104 111 C114 111 119 107 119 102 C119 96 113 93 102 93 L86 93 Z"/>
+  <path class="is-orange" d="M11 129 C46 118 89 96 113 71 C128 55 129 39 112 33 C101 29 88 32 78 37 C91 27 112 24 126 32 C143 42 142 63 122 83 C95 109 50 125 11 129 Z"/>
+  <rect class="is-orange" x="117" y="13" width="9" height="9" rx="1"/>
+  <rect class="is-orange" x="139" y="10" width="7" height="7" rx="0.8"/>
+  <rect class="is-orange" x="128" y="25" width="12" height="12" rx="1.2"/>
+  <rect class="is-orange" x="145" y="19" width="10" height="10" rx="1"/>
+</svg>
