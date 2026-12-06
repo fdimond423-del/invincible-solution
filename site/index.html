@@ -525,12 +525,23 @@
           <form class="quote-controls" id="quote-form" onsubmit="return false;">
             <div class="ctrl-row ctrl-two">
               <div class="field-group">
-                <label for="q-client">Developer / Project Name</label>
+                <label for="q-client">Developer / Firm Name</label>
                 <input id="q-client" type="text" placeholder="e.g. Skyline Heights" maxlength="60" autocomplete="organization">
               </div>
               <div class="field-group">
                 <label for="q-city">Target City / Corridor</label>
                 <input id="q-city" type="text" placeholder="e.g. Ahmedabad / Pune" maxlength="45" autocomplete="address-level2">
+              </div>
+            </div>
+
+            <div class="ctrl-row ctrl-two">
+              <div class="field-group">
+                <label for="q-phone">Phone / WhatsApp</label>
+                <input id="q-phone" type="tel" placeholder="+91 98XXXXXXXX" maxlength="20" inputmode="tel" autocomplete="tel">
+              </div>
+              <div class="field-group">
+                <label for="q-email">Firm Email (Optional)</label>
+                <input id="q-email" type="email" placeholder="team@company.com" maxlength="80" autocomplete="email">
               </div>
             </div>
 
@@ -655,13 +666,13 @@
                 <span>Send Quote on WhatsApp</span>
               </a>
 
-              <a id="btn-email-quote" class="d-btn d-btn-secondary" href="mailto:fdimond423@gmail.com">
+              <button type="button" id="btn-direct-quote" class="d-btn d-btn-secondary">
                 <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
                   <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/>
                   <path d="M3.5 6l6.5 4.8L16.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span>Email Founders</span>
-              </a>
+                <span>Submit Quote to Founders</span>
+              </button>
 
               <button type="button" id="btn-print-quote" class="d-btn d-btn-outline">
                 <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
@@ -679,6 +690,7 @@
                 <span id="copy-btn-label">Copy Summary</span>
               </button>
             </div>
+            <p class="dossier-send-status" id="quote-send-status" aria-live="polite"></p>
             <p class="dossier-contact-line">Invincible Solution — +91 8200095497 | fdimond423@gmail.com</p>
           </div>
         </div>
@@ -816,29 +828,42 @@
 
         <form class="brief-form" id="brief-form">
           <div class="brief-head">
-            <span>QUICK PROJECT BRIEF</span>
-            <small>Prepares instant WhatsApp or Email</small>
+            <span>DIRECT FIRM SUBMISSION</span>
+            <small>Sends details straight to fdimond423@gmail.com</small>
           </div>
-          <div class="field-group brief-field">
-            <label for="b-name">Your Name</label>
-            <input id="b-name" name="name" type="text" required placeholder="Your full name">
+          <input id="b-honey" name="_honey" type="text" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="ctrl-two">
+            <div class="field-group brief-field">
+              <label for="b-firm">Firm / Developer Name</label>
+              <input id="b-firm" name="firm" type="text" required placeholder="e.g. Skyline Realty LLP" autocomplete="organization">
+            </div>
+            <div class="field-group brief-field">
+              <label for="b-name">Contact Person</label>
+              <input id="b-name" name="name" type="text" required placeholder="Your full name" autocomplete="name">
+            </div>
           </div>
-          <div class="field-group brief-field">
-            <label for="b-phone">Phone / WhatsApp Number</label>
-            <input id="b-phone" name="phone" type="tel" required placeholder="+91 98XXXXXXXX" inputmode="tel">
+          <div class="ctrl-two">
+            <div class="field-group brief-field">
+              <label for="b-phone">Phone / WhatsApp Number</label>
+              <input id="b-phone" name="phone" type="tel" required placeholder="+91 98XXXXXXXX" inputmode="tel" autocomplete="tel">
+            </div>
+            <div class="field-group brief-field">
+              <label for="b-email">Firm Email (Optional)</label>
+              <input id="b-email" name="email" type="email" placeholder="team@firm.com" autocomplete="email">
+            </div>
           </div>
           <div class="field-group brief-field">
             <label for="b-notes">Project &amp; Monthly Ad Budget</label>
             <textarea id="b-notes" name="notes" rows="3" placeholder="e.g. 3 BHK luxury towers, planning ₹75,000/month ad spend"></textarea>
           </div>
           <div class="brief-actions">
-            <button type="submit" class="ed-btn ed-btn-orange">
-              <span>Send Brief on WhatsApp</span>
+            <button type="submit" id="brief-submit-btn" class="ed-btn ed-btn-orange">
+              <span>Submit Firm Details</span>
               <svg class="ico-arrow" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M3.5 9h11m-4.5-4.5L14.5 9 10 13.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
-            <button type="button" id="brief-email-btn" class="ed-btn ed-btn-outline-light">Email Brief Instead</button>
+            <button type="button" id="brief-wa-btn" class="ed-btn ed-btn-outline-light">Send via WhatsApp</button>
           </div>
           <p class="brief-status" id="brief-status" aria-live="polite"></p>
         </form>
